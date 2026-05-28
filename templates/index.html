@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis & NLP classification System</title>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Chart.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header>
+        <div class="nav-container">
+            <div class="logo-block">
+                <div class="logo-dot"></div>
+                <div class="logo-text">SentiMind AI</div>
+                <div class="logo-badge">IMDB 50K Edition</div>
+            </div>
+            <div class="system-status">
+                <div class="status-dot" id="system-status-dot"></div>
+                <span id="system-status-text">Connecting to Backend...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main>
+        
+        <!-- Page Introduction -->
+        <section class="page-intro">
+            <h1>Sentiment Analysis & NLP Text Classification</h1>
+            <p>An advanced NLP demonstration powered by Scikit-Learn and the classic IMDB 50K Movie Reviews Dataset. Analyze custom texts, inspect intermediate pipeline states, extract word-level sentiment contributions, and train custom classifiers live.</p>
+        </section>
+
+        <!-- Phase 1 & 2: Playground & Highlight Feature -->
+        <section class="playground-section">
+            
+            <!-- Review Text Input Panel -->
+            <div class="glass-card">
+                <div class="card-title">
+                    <i class="fa-solid fa-keyboard"></i>
+                    <span>Sentiment Playground</span>
+                </div>
+                <textarea id="playground-input" class="styled-textarea" placeholder="Paste a movie review here... E.g., 'This movie was spectacular! The cinematography was beautiful and acting was outstanding.'"></textarea>
+                <div class="textarea-footer">
+                    <div>
+                        <span id="char-count">0</span> characters | <span id="word-count">0</span> words
+                    </div>
+                    <button id="btn-analyze" class="btn-primary">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Analyze Sentiment</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sentiment Gauge Output Panel -->
+            <div class="glass-card sentiment-gauge-card">
+                <div class="card-title">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Prediction Analysis</span>
+                </div>
+                
+                <div class="gauge-wrapper">
+                    <svg width="180" height="180" viewBox="0 0 180 180">
+                        <circle class="radial-track" cx="90" cy="90" r="75"></circle>
+                        <circle class="radial-fill" id="radial-gauge-fill" cx="90" cy="90" r="75" stroke-dasharray="471.2" stroke-dashoffset="471.2"></circle>
+                    </svg>
+                    <div class="gauge-center-text">
+                        <div class="gauge-percent" id="gauge-prob-percent">0%</div>
+                        <div class="gauge-sub" id="gauge-prob-label">Confidence</div>
+                    </div>
+                </div>
+
+                <div class="sentiment-badge neutral" id="sentiment-badge-display">NEUTRAL</div>
+
+                <!-- Linear Meters Breakdown -->
+                <div class="confidence-breakdown">
+                    <div class="meter-row">
+                        <div class="meter-header">
+                            <span>Positive Score</span>
+                            <span id="pos-meter-val">50.0%</span>
+                        </div>
+                        <div class="meter-bar-container">
+                            <div class="meter-bar-fill positive" id="pos-meter-fill" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="meter-row">
+                        <div class="meter-header">
+                            <span>Negative Score</span>
+                            <span id="neg-meter-val">50.0%</span>
+                        </div>
+                        <div class="meter-bar-container">
+                            <div class="meter-bar-fill negative" id="neg-meter-fill" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Killer Feature: Word Highlights Explainer (Explainable NLP) -->
+            <div class="glass-card highlight-panel-card">
+                <div class="card-title" style="justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        <span>Explainable AI: Sentiment Word Contributions</span>
+                    </div>
+                    <div class="logo-badge" style="background: rgba(16, 185, 129, 0.1); color: var(--color-pos); border-color: rgba(16, 185, 129, 0.2);">
+                        Hover words for coefficients
+                    </div>
+                </div>
+                <div class="highlight-box-container" id="highlight-output">
+                    Inference results will be loaded here. Type a review above and click "Analyze Sentiment" to see which words tilt the prediction.
+                </div>
+                <div class="highlight-legend">
+                    <div class="legend-item">
+                        <div class="legend-dot pos-high"></div>
+                        <span>Strong Positive</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot pos-low"></div>
+                        <span>Weak Positive</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot neg-high"></div>
+                        <span>Strong Negative</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot neg-low"></div>
+                        <span>Weak Negative</span>
+                    </div>
+                </div>
+            </div>
+            
+        </section>
+
+        <!-- NLP Preprocessing visualizer -->
+        <section class="glass-card nlp-stages-section">
+            <div class="card-title">
+                <i class="fa-solid fa-gears"></i>
+                <span>Interactive NLP Preprocessing Pipeline</span>
+            </div>
+            <div class="stages-grid">
+                
+                <!-- Stage 0 -->
+                <div class="stage-card">
+                    <div class="stage-num">01</div>
+                    <div class="stage-name">Raw Input Text</div>
+                    <div class="stage-content" id="stage-raw">No input text yet</div>
+                </div>
+                
+                <!-- Stage 1 -->
+                <div class="stage-card">
+                    <div class="stage-num">02</div>
+                    <div class="stage-name">HTML Tag Stripping</div>
+                    <div class="stage-content" id="stage-html">No data processed</div>
+                </div>
+                
+                <!-- Stage 2 -->
+                <div class="stage-card">
+                    <div class="stage-num">03</div>
+                    <div class="stage-name">Lowercasing & Punctuation</div>
+                    <div class="stage-content" id="stage-clean">No data processed</div>
+                </div>
+                
+                <!-- Stage 3 -->
+                <div class="stage-card">
+                    <div class="stage-num">04</div>
+                    <div class="stage-name">Tokenization</div>
+                    <div class="stage-content" id="stage-tokens">No data processed</div>
+                </div>
+                
+                <!-- Stage 4 -->
+                <div class="stage-card">
+                    <div class="stage-num">05</div>
+                    <div class="stage-name">Stopwords Filtered</div>
+                    <div class="stage-content" id="stage-stopwords">No data processed</div>
+                </div>
+                
+            </div>
+
+            <!-- Extra Text stats -->
+            <div class="stats-grid-4">
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Readability Score</div>
+                    <div class="stat-mini-value" id="stats-readability">-</div>
+                </div>
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Total Character Count</div>
+                    <div class="stat-mini-value" id="stats-chars">-</div>
+                </div>
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Total Words</div>
+                    <div class="stat-mini-value" id="stats-words">-</div>
+                </div>
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Contributing Tokens</div>
+                    <div class="stat-mini-value" id="stats-contrib-tokens">-</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 3 & 4: Model Controls & Performance Dashboard -->
+        <section class="dashboard-section">
+            
+            <!-- Custom Hyperparameter Tuning Panel -->
+            <div class="glass-card control-panel-card">
+                <div class="card-title">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Hyperparameter Tuning</span>
+                </div>
+                
+                <!-- Active Model Selection -->
+                <div class="form-group">
+                    <label class="styled-label">Classifier Algorithm</label>
+                    <select id="tuner-classifier" class="styled-select">
+                        <option value="logistic_regression">Logistic Regression (Accurate & Explainable)</option>
+                        <option value="naive_bayes">Multinomial Naive Bayes (Blazing Fast)</option>
+                        <option value="linear_svm">Linear Support Vector Machine (Robust)</option>
+                    </select>
+                </div>
+
+                <!-- Train Test Split Slider -->
+                <div class="form-group">
+                    <label class="styled-label">Train/Test Split Ratio</label>
+                    <div class="range-slider-wrapper">
+                        <input type="range" id="tuner-split" class="styled-slider" min="50" max="90" value="80" step="5">
+                        <span class="slider-val" id="tuner-split-val">80/20</span>
+                    </div>
+                </div>
+
+                <!-- Max Vocabulary Features -->
+                <div class="form-group">
+                    <label class="styled-label">TF-IDF Max Vocabulary</label>
+                    <div class="range-slider-wrapper">
+                        <input type="range" id="tuner-vocab" class="styled-slider" min="1000" max="25000" value="15000" step="1000">
+                        <span class="slider-val" id="tuner-vocab-val">15,000</span>
+                    </div>
+                </div>
+
+                <!-- Dataset Sample size -->
+                <div class="form-group">
+                    <label class="styled-label">Dataset Subsample size</label>
+                    <div class="range-slider-wrapper">
+                        <input type="range" id="tuner-sample" class="styled-slider" min="5000" max="50000" value="15000" step="2500">
+                        <span class="slider-val" id="tuner-sample-val">15,000</span>
+                    </div>
+                </div>
+
+                <!-- Retrain Button -->
+                <button id="btn-retrain" class="btn-primary" style="margin-top: 10px;">
+                    <i class="fa-solid fa-dumbbell"></i>
+                    <span>Retrain Custom Model</span>
+                </button>
+
+                <!-- Training status log / loader -->
+                <div class="training-loader-overlay" id="tuner-loader">
+                    <div class="spinner"></div>
+                    <span style="font-size: 0.85rem; font-weight: 500; color: var(--color-primary-light);">Training model, extracting features & computing metrics...</span>
+                </div>
+            </div>
+
+            <!-- Performance Metrics Dashboard -->
+            <div class="glass-card">
+                <div class="card-title">
+                    <i class="fa-solid fa-gauge-high"></i>
+                    <span>Model Performance Metrics</span>
+                </div>
+                
+                <!-- Metrics grids -->
+                <div class="stats-grid-4" style="margin-bottom: 24px;">
+                    <div class="stat-mini-card">
+                        <div class="stat-mini-title">Accuracy Score</div>
+                        <div class="stat-mini-value" id="metric-accuracy">0.00%</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="stat-mini-title">F1-Score</div>
+                        <div class="stat-mini-value" id="metric-f1">0.00%</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="stat-mini-title">Precision</div>
+                        <div class="stat-mini-value" id="metric-precision">0.00%</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="stat-mini-title">Recall</div>
+                        <div class="stat-mini-value" id="metric-recall">0.00%</div>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="metrics-visual-grid">
+                    <!-- Confusion Matrix -->
+                    <div class="chart-box">
+                        <div class="chart-title">
+                            <span>Confusion Matrix Heatmap</span>
+                            <span class="logo-badge" style="font-size: 0.7rem;">Test Data</span>
+                        </div>
+                        <div class="chart-container-inner">
+                            <div id="confusion-matrix-grid" class="cm-grid">
+                                <div class="cm-cell empty"></div>
+                                <div class="cm-header-cell">Pred Pos</div>
+                                <div class="cm-header-cell">Pred Neg</div>
+                                
+                                <div class="cm-header-cell row-header">Act Pos</div>
+                                <div class="cm-cell tp-cell" id="cm-tp">
+                                    <div class="cm-val" id="cm-tp-val">0</div>
+                                    <div class="cm-label">True Pos (TP)</div>
+                                </div>
+                                <div class="cm-cell fn-cell" id="cm-fn">
+                                    <div class="cm-val" id="cm-fn-val">0</div>
+                                    <div class="cm-label">False Neg (FN)</div>
+                                </div>
+                                
+                                <div class="cm-header-cell row-header">Act Neg</div>
+                                <div class="cm-cell fp-cell" id="cm-fp">
+                                    <div class="cm-val" id="cm-fp-val">0</div>
+                                    <div class="cm-label">False Pos (FP)</div>
+                                </div>
+                                <div class="cm-cell tn-cell" id="cm-tn">
+                                    <div class="cm-val" id="cm-tn-val">0</div>
+                                    <div class="cm-label">True Neg (TN)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ROC Curve -->
+                    <div class="chart-box">
+                        <div class="chart-title">
+                            <span>ROC Curve</span>
+                            <span class="logo-badge" id="roc-auc-badge" style="font-size: 0.7rem;">AUC: 0.000</span>
+                        </div>
+                        <div class="chart-container-inner">
+                            <canvas id="rocCurveChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Coefficients / Feature weights bar chart -->
+                    <div class="chart-box" style="grid-column: span 2;">
+                        <div class="chart-title">
+                            <span>Model Top Vocabulary Feature Weights (Word Significance)</span>
+                            <span class="logo-badge" style="font-size: 0.7rem;">Coefficients</span>
+                        </div>
+                        <div class="chart-container-inner" style="height: 250px;">
+                            <canvas id="vocabWeightsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Cross-Algorithm Comparison Table -->
+                <div class="comparison-table-wrapper" style="margin-top: 24px;">
+                    <div class="chart-title">
+                        <span>Model Comparison Matrix (Cross-Algorithm Performance Benchmarks)</span>
+                        <span class="logo-badge" style="font-size: 0.7rem;">Live Benchmark</span>
+                    </div>
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Algorithm</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1-Score</th>
+                                <th>Active Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparison-table-body">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Dynamic CSV export triggers -->
+                <div class="export-panel">
+                    <div class="export-desc">
+                        <strong>CSV Export Center:</strong> Save your custom model evaluations or local playground sessions.
+                    </div>
+                    <div class="export-btns">
+                        <button id="btn-export-metrics" class="btn-secondary">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>Export Metrics CSV</span>
+                        </button>
+                        <button id="btn-export-history" class="btn-secondary">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Download Prediction History</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 3: Dataset Insights Explorer -->
+        <section class="glass-card">
+            <div class="card-title">
+                <i class="fa-solid fa-database"></i>
+                <span>IMDB 50K Dataset Insights Dashboard</span>
+            </div>
+            
+            <div class="stats-grid-4" style="margin-bottom: 24px;">
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Total Dataset Records</div>
+                    <div class="stat-mini-value" id="dataset-total">50,000</div>
+                </div>
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Class Distribution</div>
+                    <div class="stat-mini-value" id="dataset-balance">50% Pos / 50% Neg</div>
+                </div>
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Avg Review Character Length</div>
+                    <div class="stat-mini-value" id="dataset-avg-char">-</div>
+                </div>
+                <div class="stat-mini-card">
+                    <div class="stat-mini-title">Avg Word Count per Review</div>
+                    <div class="stat-mini-value" id="dataset-avg-words">-</div>
+                </div>
+            </div>
+
+            <div class="dataset-stats-grid">
+                <!-- Class Balance Chart -->
+                <div class="chart-box">
+                    <div class="chart-title">Class Balance (Sentiment Labels)</div>
+                    <div class="chart-container-inner">
+                        <canvas id="datasetBalanceChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Word length distribution histogram -->
+                <div class="chart-box" style="grid-column: span 2;">
+                    <div class="chart-title">Review Word Length Distribution (Histogram)</div>
+                    <div class="chart-container-inner">
+                        <canvas id="datasetLengthChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Top Positive Words (TF-IDF free frequencies) -->
+                <div class="chart-box" style="grid-column: span 3; min-height: 300px;">
+                    <div class="chart-title">Top 15 Most Frequent Positive vs Negative Words</div>
+                    <div class="chart-container-inner" style="height: 250px;">
+                        <canvas id="datasetTopWordsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Session Prediction History Panel -->
+        <section class="glass-card predictions-history-card">
+            <div class="card-title" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>Playground Session Prediction History Log</span>
+                </div>
+                <button id="btn-clear-history" class="btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Clear History</span>
+                </button>
+            </div>
+            
+            <div class="history-list" id="predictions-history-list">
+                <div style="text-align: center; color: var(--text-low); padding: 30px; font-size: 0.9rem;">
+                    No predictions run in this session yet. Try typing a review and clicking "Analyze Sentiment"!
+                </div>
+            </div>
+        </section>
+        
+    </main>
+
+    <!-- Custom Frontend Application Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
